@@ -28,7 +28,7 @@ Bind this credential to the **Run KPI Query** node. Do not reuse a credential th
 
 ## Timezone configuration
 
-The Schedule Trigger fires in n8n's instance timezone, not the workflow's. If your container is UTC and your cron says `0 9 * * 1-5`, you get 09:00 UTC, not 09:00 local.
+The Schedule Trigger fires in n8n's instance timezone, not the workflow's. If your container is UTC and your cron says `0 6 * * 1`, you get 06:00 UTC, not 06:00 local.
 
 To fix this for the whole n8n instance:
 
@@ -109,13 +109,15 @@ REFRESH MATERIALIZED VIEW public.mv_kpi_digest;
 
 The KPI workflow then reads from `mv_kpi_digest` with a fast SELECT instead of recomputing the aggregates on every run.
 
-## Adding a delivery node
+## Configuring the delivery nodes
 
-The template ships without one. The easiest options:
+The template ships with Slack, Gmail and Google Sheets already wired to `Format Briefing`.
+Each needs a credential and a destination before it will run. Delete any branch you do
+not want. The settings below are what each node expects.
 
 ### Slack
 
-Add a **Slack** node (Send Message) after `Format Briefing`. Set:
+Open the **Slack Post Briefing** node. Set:
 
 - **Resource**: Message
 - **Operation**: Send
@@ -126,7 +128,7 @@ For richer formatting, use the **Blocks** field with Slack's Block Kit JSON.
 
 ### Email (Gmail / SMTP / Resend)
 
-Add a **Send Email** node (or **Gmail Send**) after `Format Briefing`. Set:
+Open the **Email Send Briefing** node. Set:
 
 - **To**: your address
 - **Subject**: `KPI digest — {{ $now.format('YYYY-MM-DD') }}`

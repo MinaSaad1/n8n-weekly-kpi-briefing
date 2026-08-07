@@ -21,18 +21,21 @@ Aggregate ─── recombines all KPI outputs into one item
 Code node ─── formats {html, text} digest
         │
         ▼
-( your delivery node — Slack / Email / Notion / etc. )
+        ├──▶ Slack Post Briefing
+        ├──▶ Email Send Briefing
+        └──▶ Log Run to Sheets
 ```
 
-The workflow is intentionally a starter you finish. The delivery node is excluded so you wire it to whatever channel you actually use, and so the template stays portable across Slack/email/Teams/Notion variants without forcing one stack.
+The digest fans out to three delivery branches in parallel. Each one is independent, so
+deleting the two you do not want leaves a working workflow.
 
 ## Components
 
-### Schedule Trigger (`Every Weekday 9am`)
+### Schedule Trigger (`Every Monday 06:00`)
 
-Cron-based. Default: `0 9 * * 1-5` (weekdays at 09:00 in n8n's instance timezone). The schedule decides everything downstream — when in doubt, set the cron more conservatively (mornings, weekdays only) to avoid duplicate runs during deploys or restarts.
+Cron-based. Default: `0 6 * * 1` (Mondays at 06:00 in n8n's instance timezone). The schedule decides everything downstream — when in doubt, set the cron more conservatively (mornings, weekdays only) to avoid duplicate runs during deploys or restarts.
 
-The trigger fires in n8n's instance timezone, not the workflow's. If your n8n container runs in UTC, "09:00" is UTC. Set the `TZ` environment variable on the n8n instance to match the wall-clock time you actually want.
+The trigger fires in n8n's instance timezone, not the workflow's. If your n8n container runs in UTC, "06:00" is UTC. Set the `TZ` environment variable on the n8n instance to match the wall-clock time you actually want.
 
 ### Define KPI Queries (`Set` node)
 
@@ -61,7 +64,7 @@ Builds two parallel representations of the digest:
 - `html` — for email recipients (HTML headings + bulleted list)
 - `text` — for Slack/Notion (plain text bullets)
 
-Producing both up front means the delivery node downstream doesn't have to format anything — it just picks the field it wants. This is the same pattern used in the deeper data-analyst agents in the catalog.
+Producing both up front means each delivery branch picks the field it wants: Slack takes `text`, email takes `html`. This is the same pattern used in the deeper data-analyst agents in the catalog.
 
 ## Design decisions worth calling out
 
@@ -73,13 +76,20 @@ A Set node is editable in the n8n UI without touching the database. For a workfl
 
 The Code node returns `[{json: ...}]`, which slots cleanly into n8n's downstream expression syntax. Function nodes would also work; Code is the modern pattern.
 
-### Why the delivery node is excluded
+### Why delivery is now included
 
-The other 9 templates in this playbook bake delivery into the workflow. This one doesn't — the assumption is that "where the digest lands" is the most user-specific decision, and forcing Slack-or-email at template level either alienates users on Notion/Teams or forces them to delete two nodes before they can use it. Better to let users plug their own.
+This template used to stop at `Format Briefing` and leave delivery to you, on the theory
+that "where the digest lands" is too user-specific to bake in. In practice that meant
+nobody could import it and see it work, which made it the hardest template in the
+playbook to evaluate. It now ships with all three common destinations wired in parallel.
+Deleting a branch takes one keystroke; building one from scratch did not.
 
-### Why it runs weekdays and not just Mondays
+### Why it runs Mondays and not every weekday
 
-A Monday-only digest is a lot of data to absorb after the weekend. Weekday-daily digests stay smaller, more recent, and more actionable. Change the cron to `0 6 * * 1` if your team prefers the Monday wrap-up rhythm.
+The digest is a start-of-week orientation, not a daily pulse. A Monday 06:00 run lands
+before anyone opens the dashboard and sets the agenda for the week. Change the cron to
+`0 9 * * 1-5` in the trigger if your team prefers a daily rhythm; nothing downstream
+cares how often it fires.
 
 ## Performance notes
 

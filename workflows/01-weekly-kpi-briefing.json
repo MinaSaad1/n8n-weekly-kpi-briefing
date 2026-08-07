@@ -26,7 +26,7 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "0 9 * * 1-5"
+              "expression": "0 6 * * 1"
             }
           ]
         }
@@ -38,7 +38,7 @@
         0
       ],
       "id": "sched",
-      "name": "Every Weekday 9am"
+      "name": "Every Monday 06:00"
     },
     {
       "parameters": {
@@ -118,20 +118,93 @@
       ],
       "id": "fmt",
       "name": "Format Briefing"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "YOUR_SLACK_CHANNEL"
+        },
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        1320,
+        -160
+      ],
+      "id": "ntf01-slack-post",
+      "name": "Slack Post Briefing",
+      "credentials": {
+        "slackApi": {
+          "name": "Slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL@example.com",
+        "subject": "=Weekly KPI Briefing — {{ $now.format('yyyy-MM-dd') }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "ntf01-gmail-send",
+      "name": "Email Send Briefing",
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "KPI Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_at": "={{ $now.toISO() }}",
+            "briefing": "={{ $json.text }}"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        160
+      ],
+      "id": "ntf01-sheets-log",
+      "name": "Log Run to Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets"
+        }
+      }
     }
   ],
   "connections": {
-    "Every Weekday 9am": {
-      "main": [
-        [
-          {
-            "node": "Define KPI Queries",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Define KPI Queries": {
       "main": [
         [
@@ -170,6 +243,38 @@
         [
           {
             "node": "Format Briefing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday 06:00": {
+      "main": [
+        [
+          {
+            "node": "Define KPI Queries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Briefing": {
+      "main": [
+        [
+          {
+            "node": "Slack Post Briefing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email Send Briefing",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Log Run to Sheets",
             "type": "main",
             "index": 0
           }

@@ -12,16 +12,16 @@
 
 ## What it does
 
-- Runs on a cron schedule (default: weekdays at 09:00) and never misses
+- Runs on a cron schedule (default: Mondays at 06:00) and never misses
 - Loops through a list of KPI queries you define once and forget
 - Hits your Postgres database, aggregates the results, and formats them as HTML + plain text
-- Hands off the formatted digest to your delivery node of choice (Slack, email, Notion, anywhere)
+- Posts the digest to Slack, emails it, and logs every run to a Google Sheet
 - Optional: drop in a Claude HTTP node for two-sentence trend commentary
 
 ## Architecture
 
 ```
-Every Weekday 09:00
+Every Monday 06:00
         │
         ▼
 Define KPI Queries  ─── Set node, array of {label, sql}
@@ -38,11 +38,15 @@ Aggregate Results  ─── recombine outputs
         ▼
 Format Briefing  ─── Code node, builds HTML + plain text
         │
-        ▼
-( your delivery node — not included )
+        ├──▶ Slack Post Briefing  ─── posts the plain-text digest
+        ├──▶ Email Send Briefing  ─── sends the HTML version
+        └──▶ Log Run to Sheets  ─── appends a timestamped row
 ```
 
-Six nodes plus a sticky README. No sub-workflows, no AI by default. The whole thing is intentionally a starter you finish — the delivery node is left out so you wire it to whatever channel you actually use.
+Nine nodes plus a sticky README. No sub-workflows, no AI by default. Earlier versions
+of this template stopped at `Format Briefing` and left the delivery node to you. It now
+ships wired end to end, so you can import it and see a real run before deciding what to
+change. Delete whichever of the three delivery branches you do not want.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full component breakdown.
 
@@ -51,7 +55,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full component breakd
 - **n8n** ≥ 1.78 (cloud or self-hosted)
 - **Postgres** (or any SQL warehouse n8n's database nodes support — swap the node type if needed)
 - **Read-only DB role** for the workflow's credential
-- **A delivery destination** you'll add: Gmail/SMTP, Slack, Resend, Notion, whatever
+- **Delivery accounts**: a Slack bot token, Gmail OAuth2, and a Google Sheet (drop any branch you do not want)
 - **Optional**: an OpenRouter or Anthropic API key if you want AI commentary on the numbers
 
 ## Quickstart
@@ -78,7 +82,9 @@ You'll need a Postgres database with at least one table the workflow can query. 
 | Node | Credential | Notes |
 |---|---|---|
 | `Run KPI Query` | Postgres credential | Use a read-only role. Never reuse a write credential here. |
-| Your delivery node (you add) | Gmail OAuth2 / Slack OAuth2 / Resend / etc. | Not included in the template — see the sticky note inside the workflow. |
+| `Slack Post Briefing` | Slack bot token | Needs `chat:write`. Set the channel in the node, then invite the bot to it. |
+| `Email Send Briefing` | Gmail OAuth2 | Set the recipient in `sendTo`. |
+| `Log Run to Sheets` | Google Sheets OAuth2 | Point it at a sheet with a `KPI Log` tab. |
 | Optional AI commentary | OpenRouter API key | Add an HTTP Request node hitting `https://openrouter.ai/api/v1/chat/completions` |
 
 ### 5. Customize the queries
@@ -87,15 +93,17 @@ Open the **Define KPI Queries** node. It holds an array of `{label, sql}` object
 
 ### 6. Set the schedule
 
-The trigger is pre-set to `0 9 * * 1-5` (weekdays at 09:00 in n8n's instance timezone). Change the cron in the **Every Weekday 9am** node, and confirm n8n's `TZ` env var matches the timezone you actually want — see [`docs/SETUP.md`](docs/SETUP.md).
+The trigger is pre-set to `0 6 * * 1` (Mondays at 06:00 in n8n's instance timezone). Change the cron in the **Every Monday 06:00** node, and confirm n8n's `TZ` env var matches the timezone you actually want — see [`docs/SETUP.md`](docs/SETUP.md).
 
-### 7. Add your delivery node and activate
+### 7. Check the delivery branches and activate
 
-Wire whatever channel matters to you to the output of **Format Briefing**. The node emits `{ html, text }` — most delivery nodes can drop one of those straight into the body. Test once with **Execute Workflow**, then activate.
+Three branches already hang off **Format Briefing**, which emits `{ html, text }`. Set the
+Slack channel, the email recipient, and the Sheet ID, and delete any branch you do not
+want. Test once with **Execute Workflow**, then activate.
 
 ## Configuration
 
-- **Different schedule**: edit the cron in `Every Weekday 9am`. Common variants: `0 6 * * 1` (Mondays 06:00), `0 8 * * *` (every day 08:00), `0 16 * * 5` (Friday wrap-up at 16:00).
+- **Different schedule**: edit the cron in `Every Monday 06:00`. Common variants: `0 9 * * 1-5` (weekdays 09:00), `0 8 * * *` (every day 08:00), `0 16 * * 5` (Friday wrap-up at 16:00).
 - **Different SQL flavor**: swap the Postgres node for the MySQL, BigQuery, or Snowflake node. The Set/Split/Aggregate/Code nodes don't care which database returned the results.
 - **Charts in the digest**: add a QuickChart HTTP node before the formatter and embed the returned image URL in the HTML. The pattern is borrowed from the deeper [Supabase Data Analyst Agent](https://github.com/MinaSaad1/n8n-supabase-data-analyst-agent) template.
 - **AI commentary**: insert an HTTP Request node between `Aggregate Results` and `Format Briefing`. Pass the aggregated values into a Claude prompt that returns a two-sentence "what's interesting this week" line. Edit the formatter to render the commentary above the bullets.
@@ -104,7 +112,7 @@ Wire whatever channel matters to you to the output of **Format Briefing**. The n
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Workflow runs but no message arrives | Delivery node not wired | The template intentionally ships without a delivery node. Wire Slack/email/Notion to the output of `Format Briefing`. |
+| Workflow runs but no message arrives | Delivery credentials not set | Open `Slack Post Briefing`, `Email Send Briefing` and `Log Run to Sheets` and confirm each has a credential and a real destination. |
 | Postgres node errors with "permission denied" | Credential's role lacks SELECT on the queried table | Grant SELECT on the specific tables only. Don't use a superuser credential. |
 | Cron fires at the wrong time | n8n's `TZ` env var is UTC | Set `TZ=Africa/Cairo` (or your zone) in your n8n instance. See [`docs/SETUP.md`](docs/SETUP.md). |
 | `Format Briefing` returns "undefined" | KPI query returns a column other than `value` | Either alias your column with `SELECT my_metric AS value FROM ...` or edit the formatter to use the actual column name. |

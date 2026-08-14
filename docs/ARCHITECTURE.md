@@ -81,7 +81,7 @@ The Code node returns `[{json: ...}]`, which slots cleanly into n8n's downstream
 This template used to stop at `Format Briefing` and leave delivery to you, on the theory
 that "where the digest lands" is too user-specific to bake in. In practice that meant
 nobody could import it and see it work, which made it the hardest template in the
-playbook to evaluate. It now ships with all three common destinations wired in parallel.
+catalog to evaluate. It now ships with all three common destinations wired in parallel.
 Deleting a branch takes one keystroke; building one from scratch did not.
 
 ### Why it runs Mondays and not every weekday

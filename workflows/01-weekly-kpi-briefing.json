@@ -1,12 +1,12 @@
 {
-  "name": "NTF 01 — Weekly KPI Briefing",
+  "name": "Weekly KPI Briefing",
   "settings": {
     "executionOrder": "v1"
   },
   "nodes": [
     {
       "parameters": {
-        "content": "## Morning Briefing\n**Purpose:** Scheduled companion to the chat agent. Runs a fixed set of KPI queries and delivers a daily digest — Slack, email, or anywhere.\n\n**Schedule:** weekdays at 09:00 (edit the cron in the trigger node).\n\n**Flow:**\n1. **Every Weekday 9am** — Schedule Trigger.\n2. **Define KPI Queries** — Set node with an array of `{label, sql}`. Edit this to add/remove your metrics.\n3. **Split KPIs** — one execution per KPI.\n4. **Run KPI Query** — Postgres executeQuery. Uses the same credential as the main agent.\n5. **Aggregate Results** — recombines all KPI outputs.\n6. **Format Briefing** — Code node builds HTML + plain text versions of the digest.\n\n**Add your delivery node** (not included in template):\n- Gmail / SMTP / Resend for email\n- Slack / Teams for chat\n- Notion / Google Docs for logging",
+        "content": "## Weekly KPI Briefing\n**Purpose:** Runs a fixed set of KPI queries every Monday and delivers the digest to Slack, email, and a Sheets log.\n\n**Schedule:** Mondays at 06:00 (edit the cron in the trigger node).\n\n**Flow:**\n1. **Every Monday 06:00**, Schedule Trigger.\n2. **Define KPI Queries**, Set node holding an array of `{label, sql}`. Edit this to add or remove metrics.\n3. **Split KPIs**, one execution per KPI.\n4. **Run KPI Query**, Postgres executeQuery.\n5. **Aggregate Results**, recombines every KPI output.\n6. **Format Briefing**, Code node builds the HTML and plain-text versions.\n7. Three delivery branches fire in parallel: **Slack Post Briefing**, **Email Send Briefing**, **Log Run to Sheets**.\n\n**Setup:**\n- Point the Postgres credential at your reporting database\n- Fill in your Slack channel, recipient email, and Google Sheet id\n- Delete any delivery branch you do not want; the other two keep working",
         "height": 420,
         "width": 600,
         "color": 6
@@ -284,7 +284,7 @@
   },
   "tags": [
     {
-      "name": "NTF-Playbook"
+      "name": "n8n-ai-agents"
     }
   ]
 }

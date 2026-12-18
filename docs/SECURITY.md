@@ -8,13 +8,13 @@ What we assume:
 - The delivery destination (Slack channel, email inbox) is access-controlled
 
 What we don't protect against:
-- A compromised n8n instance — once an attacker has admin on n8n, they own every workflow and credential
+- A compromised n8n instance: once an attacker has admin on n8n, they own every workflow and credential
 - Insider exfiltration via the digest output (someone with read on the Slack channel can read the numbers)
-- Query injection through the `Define KPI Queries` node — the SQL is template-defined by the operator, not user input, so injection isn't in scope. **Do not** wire upstream user input into this node.
+- Query injection through the `Define KPI Queries` node: the SQL is template-defined by the operator, not user input, so injection isn't in scope. **Do not** wire upstream user input into this node.
 
 ## Layered defenses (ordered by impact)
 
-### Layer 1 — Database role scope
+### Layer 1: Database role scope
 
 **Problem**: A workflow that reads with a write-capable credential is one bug away from corrupting your warehouse.
 
@@ -31,7 +31,7 @@ Bind that role to the n8n credential. If a query tries to write, it errors out a
 
 **Caveat**: If you swap in new tables for new KPIs, you have to grant SELECT on them too. This is the friction that keeps the role scoped.
 
-### Layer 2 — Output destination secrecy
+### Layer 2: Output destination secrecy
 
 **Problem**: The digest can contain revenue, churn, headcount, customer counts, or other figures you don't want company-wide.
 
@@ -39,27 +39,27 @@ Bind that role to the n8n credential. If a query tries to write, it errors out a
 
 **Caveat**: Slack channels look private but anyone with workspace admin can read them. For sensitive figures, use email-to-self or a dedicated leadership channel.
 
-### Layer 3 — Schedule abuse and query cost
+### Layer 3: Schedule abuse and query cost
 
 **Problem**: A misconfigured cron (`* * * * *` instead of `0 9 * * 1-5`) hammers your database every minute. Same risk if the workflow accidentally activates twice during a deploy.
 
 **Fix**: Pre-aggregate expensive numbers into a materialized view and refresh once per day. The workflow reads the view, not the source tables. Even a misconfigured cron then has bounded cost.
 
-**Caveat**: Materialized views drift from real-time. If your KPIs need to-the-minute accuracy, this isn't the right pattern — but for a weekly/daily briefing, drift is a feature, not a bug.
+**Caveat**: Materialized views drift from real-time. If your KPIs need to-the-minute accuracy, this isn't the right pattern, but for a weekly/daily briefing, drift is a feature, not a bug.
 
-### Layer 4 — Credential rotation
+### Layer 4: Credential rotation
 
 **Problem**: Database passwords leak through screenshots, exported workflows, or terminated employees.
 
-**Fix**: Rotate the workflow's Postgres password on a schedule (90 days is fine for read-only). Never export the workflow JSON with credentials embedded — n8n's export is supposed to strip them, but verify before sharing.
+**Fix**: Rotate the workflow's Postgres password on a schedule (90 days is fine for read-only). Never export the workflow JSON with credentials embedded. n8n's export is supposed to strip them, but verify before sharing.
 
 **Caveat**: Rotation breaks the workflow until the new password is updated in n8n's credential store. Do it during a quiet hour, not before Monday morning.
 
-### Layer 5 — Audit logging of digest runs
+### Layer 5: Audit logging of digest runs
 
 **Problem**: A failed run goes unnoticed. Three weeks later someone asks why the digest stopped, and the executions panel only retains 30 days.
 
-**Fix**: Add a final step that writes one row per run to a `kpi_digest_runs` table or a Google Sheet — timestamp, KPI count, success/error. This becomes your audit trail and makes failures investigable.
+**Fix**: Add a final step that writes one row per run to a `kpi_digest_runs` table or a Google Sheet: timestamp, KPI count, success/error. This becomes your audit trail and makes failures investigable.
 
 **Caveat**: Adding write capability anywhere in the flow means the role needs INSERT on that one table. Keep the grant tight.
 
@@ -67,15 +67,15 @@ Bind that role to the n8n credential. If a query tries to write, it errors out a
 
 If you can only do a few:
 
-1. ✅ **Database role scope** — non-negotiable. SELECT-only, table-level grants. Do this before activating.
-2. ✅ **Output destination secrecy** — confirm the Slack channel or email inbox isn't broader than the data warrants.
-3. ⬜ **Schedule sanity check** — read the cron one more time before clicking activate.
-4. ⬜ **Audit logging** — add when you've been bitten by silent failure once.
-5. ⬜ **Credential rotation** — schedule for the future.
+1. ✅ **Database role scope**: non-negotiable. SELECT-only, table-level grants. Do this before activating.
+2. ✅ **Output destination secrecy**: confirm the Slack channel or email inbox isn't broader than the data warrants.
+3. ⬜ **Schedule sanity check**: read the cron one more time before clicking activate.
+4. ⬜ **Audit logging**: add when you've been bitten by silent failure once.
+5. ⬜ **Credential rotation**: schedule for the future.
 
 ## What about embedding the digest in a public dashboard?
 
-Don't. The whole point of running it as a scheduled workflow is to push the digest to known recipients. If you want a public dashboard, build a separate read-only BI surface — don't repurpose the digest pipeline.
+Don't. The whole point of running it as a scheduled workflow is to push the digest to known recipients. If you want a public dashboard, build a separate read-only BI surface. Don't repurpose the digest pipeline.
 
 ## What about adding AI commentary?
 

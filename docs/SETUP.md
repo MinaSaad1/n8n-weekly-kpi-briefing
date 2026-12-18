@@ -24,7 +24,7 @@ GRANT SELECT ON public.mv_kpi_digest TO n8n_kpi_briefing;
 
 Then in n8n: **Credentials** → **New** → Postgres → fill in host, port, database, user `n8n_kpi_briefing`, the password, and SSL settings appropriate for your warehouse.
 
-Bind this credential to the **Run KPI Query** node. Do not reuse a credential that has write or admin grants — the workflow doesn't need them and a leaked credential should not double as a foothold.
+Bind this credential to the **Run KPI Query** node. Do not reuse a credential that has write or admin grants. The workflow doesn't need them, and a leaked credential should not double as a foothold.
 
 ## Timezone configuration
 
@@ -131,7 +131,7 @@ For richer formatting, use the **Blocks** field with Slack's Block Kit JSON.
 Open the **Email Send Briefing** node. Set:
 
 - **To**: your address
-- **Subject**: `KPI digest — {{ $now.format('YYYY-MM-DD') }}`
+- **Subject**: `KPI digest: {{ $now.format('YYYY-MM-DD') }}`
 - **HTML body**: `={{ $json.html }}`
 - **Text fallback**: `={{ $json.text }}`
 

@@ -33,13 +33,13 @@ deleting the two you do not want leaves a working workflow.
 
 ### Schedule Trigger (`Every Monday 06:00`)
 
-Cron-based. Default: `0 6 * * 1` (Mondays at 06:00 in n8n's instance timezone). The schedule decides everything downstream, when in doubt, set the cron more conservatively (mornings, weekdays only) to avoid duplicate runs during deploys or restarts.
+Cron-based. Default: `0 6 * * 1` (Mondays at 06:00 in n8n's instance timezone). The schedule decides everything downstream. When in doubt, set the cron more conservatively (mornings, weekdays only) to avoid duplicate runs during deploys or restarts.
 
 The trigger fires in n8n's instance timezone, not the workflow's. If your n8n container runs in UTC, "06:00" is UTC. Set the `TZ` environment variable on the n8n instance to match the wall-clock time you actually want.
 
 ### Define KPI Queries (`Set` node)
 
-Holds the entire KPI specification as a single array of `{label, sql}` objects. This is the only place users edit when they want to change what's reported, no node-by-node surgery.
+Holds the entire KPI specification as a single array of `{label, sql}` objects. This is the only place users edit when they want to change what's reported, with no node-by-node surgery.
 
 The data shape is intentional: `label` is what the reader sees, `sql` is the query, and the column it returns is conventionally aliased to `value`. The formatter expects that convention.
 
@@ -49,7 +49,7 @@ Fans the array out to one item per KPI so each query runs independently. This gi
 
 ### Run KPI Query (`Postgres` node)
 
-`executeQuery` mode, expression-bound to `{{ $json.sql }}` from the upstream Set node. The Postgres credential is shared across every iteration, one credential, many queries.
+`executeQuery` mode, expression-bound to `{{ $json.sql }}` from the upstream Set node. The Postgres credential is shared across every iteration: one credential, many queries.
 
 The node is generic enough that swapping to MySQL, BigQuery, or Snowflake is a node-type swap with no other workflow changes. The Set/Split/Aggregate/Code chain is database-agnostic.
 
@@ -70,7 +70,7 @@ Producing both up front means each delivery branch picks the field it wants: Sla
 
 ### Why a Set node holds the KPI spec instead of database-driven config
 
-A Set node is editable in the n8n UI without touching the database. For a workflow this size, the configuration is the workflow, there's no point introducing a config table you have to maintain separately. If your KPI list grows past ~20 entries, then yes, externalize it.
+A Set node is editable in the n8n UI without touching the database. For a workflow this size, the configuration is the workflow. There's no point introducing a config table you have to maintain separately. If your KPI list grows past ~20 entries, then yes, externalize it.
 
 ### Why Code over Function for the formatter
 
@@ -108,7 +108,7 @@ If your queries take long enough to risk the n8n HTTP timeout (5 min default), p
 
 - **n8n Executions panel** is the primary debugging surface. Each scheduled run shows up there with green/red on every node.
 - The **sticky note inside the workflow** carries the live README. Edit it as you customize so future-you knows what's wired where.
-- Consider adding a `Log to Sheet` or `Log to Postgres` step at the end to keep a history of digest runs, useful for "did Tuesday's digest go out?" without trawling the executions panel.
+- Consider adding a `Log to Sheet` or `Log to Postgres` step at the end to keep a history of digest runs, which is useful for "did Tuesday's digest go out?" without trawling the executions panel.
 
 ## See also
 

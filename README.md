@@ -4,7 +4,7 @@
 
 > Stop pulling the same Monday morning numbers by hand. A scheduled n8n workflow runs your KPI queries, formats the digest, and hands off to Slack, email, or wherever you actually read.
 
-> Part of the **[n8n-ai-agents catalog](https://github.com/MinaSaad1/n8n-ai-agents)**, see the catalog for shared [architecture principles](https://github.com/MinaSaad1/n8n-ai-agents/blob/main/docs/architecture-principles.md), [security framework](https://github.com/MinaSaad1/n8n-ai-agents/blob/main/docs/security-framework.md), and [output conventions](https://github.com/MinaSaad1/n8n-ai-agents/blob/main/docs/output-conventions.md) every template in the collection follows.
+> Part of the **[n8n-ai-agents catalog](https://github.com/MinaSaad1/n8n-ai-agents)**. See the catalog for shared [architecture principles](https://github.com/MinaSaad1/n8n-ai-agents/blob/main/docs/architecture-principles.md), [security framework](https://github.com/MinaSaad1/n8n-ai-agents/blob/main/docs/security-framework.md), and [output conventions](https://github.com/MinaSaad1/n8n-ai-agents/blob/main/docs/output-conventions.md) every template in the collection follows.
 
 ![Cover](screenshots/cover.png)
 
@@ -53,7 +53,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full component breakd
 ## Requirements
 
 - **n8n** ≥ 1.78 (cloud or self-hosted)
-- **Postgres** (or any SQL warehouse n8n's database nodes support, swap the node type if needed)
+- **Postgres** (or any SQL warehouse n8n's database nodes support: swap the node type if needed)
 - **Read-only DB role** for the workflow's credential
 - **Delivery accounts**: a Slack bot token, Gmail OAuth2, and a Google Sheet (drop any branch you do not want)
 - **Optional**: an OpenRouter or Anthropic API key if you want AI commentary on the numbers
@@ -69,7 +69,7 @@ cd n8n-weekly-kpi-briefing
 
 ### 2. Confirm your data is reachable
 
-You'll need a Postgres database with at least one table the workflow can query. The included sample queries are placeholders against a Bahrain pharmaceutical reference list, replace them with your own. See [`docs/SETUP.md`](docs/SETUP.md) for how to expose KPI tables safely.
+You'll need a Postgres database with at least one table the workflow can query. The included sample queries are placeholders against a Bahrain pharmaceutical reference list. Replace them with your own. See [`docs/SETUP.md`](docs/SETUP.md) for how to expose KPI tables safely.
 
 ### 3. Import the workflow into n8n
 
@@ -89,11 +89,11 @@ You'll need a Postgres database with at least one table the workflow can query. 
 
 ### 5. Customize the queries
 
-Open the **Define KPI Queries** node. It holds an array of `{label, sql}` objects. Replace the two sample entries with the queries that actually matter to you (revenue WoW, new signups today, top product, whatever). Aim for queries that return a single `value` column, the formatter assumes this.
+Open the **Define KPI Queries** node. It holds an array of `{label, sql}` objects. Replace the two sample entries with the queries that actually matter to you (revenue WoW, new signups today, top product, whatever). Aim for queries that return a single `value` column: the formatter assumes this.
 
 ### 6. Set the schedule
 
-The trigger is pre-set to `0 6 * * 1` (Mondays at 06:00 in n8n's instance timezone). Change the cron in the **Every Monday 06:00** node, and confirm n8n's `TZ` env var matches the timezone you actually want, see [`docs/SETUP.md`](docs/SETUP.md).
+The trigger is pre-set to `0 6 * * 1` (Mondays at 06:00 in n8n's instance timezone). Change the cron in the **Every Monday 06:00** node, and confirm n8n's `TZ` env var matches the timezone you actually want. See [`docs/SETUP.md`](docs/SETUP.md).
 
 ### 7. Check the delivery branches and activate
 
@@ -137,7 +137,7 @@ Full threat model and layered defenses in [`docs/SECURITY.md`](docs/SECURITY.md)
 
 ## License
 
-MIT: see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
 
 ## Credits
 

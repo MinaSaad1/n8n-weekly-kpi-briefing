@@ -51,7 +51,7 @@ Bind that role to the n8n credential. If a query tries to write, it errors out a
 
 **Problem**: Database passwords leak through screenshots, exported workflows, or terminated employees.
 
-**Fix**: Rotate the workflow's Postgres password on a schedule (90 days is fine for read-only). Never export the workflow JSON with credentials embedded, n8n's export is supposed to strip them, but verify before sharing.
+**Fix**: Rotate the workflow's Postgres password on a schedule (90 days is fine for read-only). Never export the workflow JSON with credentials embedded. n8n's export is supposed to strip them, but verify before sharing.
 
 **Caveat**: Rotation breaks the workflow until the new password is updated in n8n's credential store. Do it during a quiet hour, not before Monday morning.
 
@@ -59,7 +59,7 @@ Bind that role to the n8n credential. If a query tries to write, it errors out a
 
 **Problem**: A failed run goes unnoticed. Three weeks later someone asks why the digest stopped, and the executions panel only retains 30 days.
 
-**Fix**: Add a final step that writes one row per run to a `kpi_digest_runs` table or a Google Sheet, timestamp, KPI count, success/error. This becomes your audit trail and makes failures investigable.
+**Fix**: Add a final step that writes one row per run to a `kpi_digest_runs` table or a Google Sheet: timestamp, KPI count, success/error. This becomes your audit trail and makes failures investigable.
 
 **Caveat**: Adding write capability anywhere in the flow means the role needs INSERT on that one table. Keep the grant tight.
 
@@ -75,7 +75,7 @@ If you can only do a few:
 
 ## What about embedding the digest in a public dashboard?
 
-Don't. The whole point of running it as a scheduled workflow is to push the digest to known recipients. If you want a public dashboard, build a separate read-only BI surface, don't repurpose the digest pipeline.
+Don't. The whole point of running it as a scheduled workflow is to push the digest to known recipients. If you want a public dashboard, build a separate read-only BI surface. Don't repurpose the digest pipeline.
 
 ## What about adding AI commentary?
 
